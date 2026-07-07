@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Canvas Discussion Analyzer",
+  "version": "1.0.0",
+  "description": "Read-only grading aid: tallies discussion-board posts per student, per week. No data leaves your browser. Works for instructors and students.",
+  "permissions": [],
+  "host_permissions": [
+    "*://*.instructure.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.instructure.com/courses/*"
+      ],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Canvas Discussion Analyzer"
+  }
+}
