@@ -131,9 +131,12 @@
   }
 
   // Builds an ordinary Canvas link to a single post, using only id numbers.
+  // A thread's opening post has no reply id, so we link to the topic itself.
   // location.origin is your current Canvas site, so this never points elsewhere.
   function entryPath(courseId, topicId, entryId) {
-    return `/courses/${courseId}/discussion_topics/${topicId}?entry_id=${entryId}`;
+    return entryId
+      ? `/courses/${courseId}/discussion_topics/${topicId}?entry_id=${entryId}`
+      : `/courses/${courseId}/discussion_topics/${topicId}`;
   }
   function entryUrl(courseId, topicId, entryId) {
     return location.origin + entryPath(courseId, topicId, entryId);
@@ -162,12 +165,21 @@
     }));
   }
 
-  // Gets the list of discussion boards so you can choose which to include. Read-only.
+  // Gets the list of discussion boards so you can choose which to include. Also
+  // captures who started each thread and when (the opening post lives on the
+  // topic, not in the replies). We keep only ids/title/author/time — not the
+  // topic's message text. Read-only.
   async function getTopics(courseId) {
     const topics = await apiGetAll(
       `/api/v1/courses/${courseId}/discussion_topics?per_page=100`
     );
-    return topics.map((t) => ({ id: t.id, title: t.title || `Topic ${t.id}` }));
+    return topics.map((t) => ({
+      id: t.id,
+      title: t.title || `Topic ${t.id}`,
+      authorId: t.author && t.author.id ? t.author.id : null,
+      authorName: t.author && t.author.display_name ? t.author.display_name : null,
+      postedAt: t.posted_at || t.created_at || null,
+    }));
   }
 
   // Reads one discussion board's full contents in a single request. Canvas
@@ -575,6 +587,9 @@
           const cb = $("input", { type: "checkbox", checked: true });
           cb.dataset.id = t.id;
           cb.dataset.title = t.title;
+          cb.dataset.authorId = t.authorId != null ? String(t.authorId) : "";
+          cb.dataset.authorName = t.authorName || "";
+          cb.dataset.postedAt = t.postedAt || "";
           cb.onchange = updateDiscSummary;
           topicsBox.append($("label", { className: "cda-topic" }, [cb, t.title]));
           return cb;
@@ -700,6 +715,24 @@
         } catch (err) {
           results.append(errorLine(`Skipped "${c.dataset.title}".`, err));
         }
+
+        // Count the person who STARTED the thread. Their opening post lives on
+        // the topic (captured above), not in the replies the view returns.
+        const openerId = Number(c.dataset.authorId);
+        const openerAt = c.dataset.postedAt;
+        if (openerId && openerAt) {
+          rawEntries.push({
+            userId: openerId,
+            createdAt: new Date(openerAt),
+            entryId: null, // no reply id → link points to the topic itself
+            topicId: c.dataset.id,
+            topicTitle: c.dataset.title,
+            isOpener: true,
+          });
+          if (c.dataset.authorName && !participantNames[openerId]) {
+            participantNames[openerId] = c.dataset.authorName;
+          }
+        }
       }
 
       // Drop excluded students from both the roster and the posts, so they
@@ -755,6 +788,8 @@
       posts.slice().sort((a, b) => a.createdAt - b.createdAt).forEach((p) => {
         // An ordinary link to the post on Canvas. target=_blank + noopener so it
         // opens in a new tab without granting the new page any control here.
+        const topicCell = $("span", { className: "cda-pop-topic", textContent: p.topicTitle });
+        if (p.isOpener) topicCell.append($("span", { className: "cda-pop-badge", textContent: "started" }));
         const item = $("a", {
           className: "cda-pop-item",
           href: entryUrl(courseId, p.topicId, p.entryId),
@@ -762,7 +797,7 @@
           rel: "noopener noreferrer",
         }, [
           $("span", { className: "cda-pop-when", textContent: p.createdAt.toLocaleString() }),
-          $("span", { className: "cda-pop-topic", textContent: p.topicTitle }),
+          topicCell,
           $("span", { className: "cda-pop-open", textContent: "Open in Canvas \u2197" }),
         ]);
         list.append(item);

@@ -469,3 +469,16 @@ input.cda-input[type="date"]::-webkit-calendar-picker-indicator { margin-left: 6
   cursor: pointer;
 }
 .cda-clear:hover { background: var(--accent-soft); }
+
+/* "started thread" tag on opening posts in the popup */
+.cda-pop-badge {
+  margin-left: 7px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-soft-bd);
+  border-radius: 6px;
+  vertical-align: 1px;
+}

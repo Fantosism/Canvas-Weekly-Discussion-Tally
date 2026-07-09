@@ -142,6 +142,11 @@ change the start day or start date, so there's no guessing before you run it.
 
 ## Good to know
 
+- **Both replies and thread-starting posts count.** In courses where students
+  create their own discussion threads, the person who started a thread gets
+  credit for the opening post (it's stored on the topic, not among the replies).
+  In the per-post popup, opening posts are tagged "started" and link to the top
+  of the thread.
 - If the **People** page is restricted for your account, the roster read may
   fail. The tool still counts posts; it just can't list people who never posted.
   You'll see a plain-language notice when this happens.
